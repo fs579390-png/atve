@@ -1,0 +1,761 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>Coringa IPTV Pro</title>
+<script src="https://cdn.jsdelivr.net/npm/hls.js@latest"></script>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{--bg:#000;--z950:#09090b;--z900:#18181b;--z800:#27272a;--z700:#3f3f46;--z600:#52525b;--z500:#71717a;--z400:#a1a1aa;--z300:#d4d4d8;--white:#fff;--red:#dc2626;--red500:#ef4444;--red600:#dc2626;--red700:#b91c1c;--green:#16a34a;--purple:#9333ea;--purple500:#a855f7;--yellow:#eab308;--blue:#3b82f6}
+body{background:var(--bg);color:var(--white);font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;overflow:hidden;height:100vh;width:100vw}
+input,button{font-family:inherit}
+::-webkit-scrollbar{width:4px}::-webkit-scrollbar-track{background:var(--z950)}::-webkit-scrollbar-thumb{background:var(--z700);border-radius:4px}
+.hidden{display:none!important}
+
+/* ===== SPLASH ===== */
+#splash{position:fixed;inset:0;background:#000;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:16px;z-index:999}
+#splash .logo-box{width:64px;height:64px;border-radius:12px;background:linear-gradient(135deg,#dc2626,#ef4444);display:flex;align-items:center;justify-content:center}
+#splash .logo-box svg{width:32px;height:32px;stroke:#fff;fill:none;stroke-width:2}
+#splash p{color:#fff;font-weight:600;font-size:18px}
+
+/* ===== CONNECTION ===== */
+#connection{position:fixed;inset:0;background:#000;display:flex;align-items:center;justify-content:center;overflow:hidden}
+#connection .bg{position:absolute;inset:0;background:linear-gradient(to bottom right,#09090b,#000,#18181b)}
+#connection .glow1{position:absolute;top:25%;left:-128px;width:256px;height:256px;background:rgba(220,38,38,0.1);border-radius:50%;filter:blur(48px);animation:pulse 2s infinite}
+#connection .glow2{position:absolute;bottom:25%;right:-128px;width:256px;height:256px;background:rgba(239,68,68,0.1);border-radius:50%;filter:blur(48px);animation:pulse 2s 1s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:0.5}}
+#connection .content{position:relative;z-index:1;width:100%;max-width:400px;padding:16px}
+#connection h1{font-size:28px;font-weight:700;text-align:center;margin-bottom:4px}
+#connection .sub{text-align:center;color:var(--z500);font-size:14px;margin-bottom:32px}
+.card{background:rgba(24,24,27,0.8);border:1px solid rgba(39,39,42,0.5);border-radius:12px;backdrop-filter:blur(8px);padding:24px}
+.card h2{font-size:16px;margin-bottom:16px;display:flex;align-items:center;gap:8px}
+.card h2 svg{width:20px;height:20px;color:var(--red500)}
+.field{margin-bottom:16px}
+.field label{display:block;font-size:13px;color:var(--z300);margin-bottom:6px;font-weight:500}
+.field .wrap{position:relative}
+.field .wrap svg{position:absolute;left:12px;top:50%;transform:translateY(-50%);width:16px;height:16px;color:var(--z600)}
+.field input{width:100%;height:44px;background:rgba(24,24,27,0.8);border:1px solid rgba(63,63,70,0.5);border-radius:8px;color:#fff;padding:0 12px 0 40px;font-size:14px;outline:none}
+.field input:focus{border-color:var(--red600)}
+.field input::placeholder{color:var(--z600)}
+.error-box{background:rgba(220,38,38,0.1);border:1px solid rgba(220,38,38,0.2);border-radius:8px;padding:12px;margin-bottom:16px;display:flex;gap:8px;align-items:flex-start}
+.error-box svg{width:16px;height:16px;color:var(--red500);flex-shrink:0;margin-top:1px}
+.error-box p{font-size:12px;color:#f87171}
+.btn{width:100%;height:48px;border:none;border-radius:8px;font-size:14px;font-weight:600;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;transition:all .2s}
+.btn-primary{background:linear-gradient(to right,#dc2626,#ef4444);color:#fff}
+.btn-primary:hover{background:linear-gradient(to right,#b91c1c,#dc2626)}
+.btn-primary:disabled{opacity:0.5;cursor:not-allowed}
+.btn-ghost{background:transparent;color:var(--z500);border:none;padding:8px;cursor:pointer;border-radius:6px}
+.btn-ghost:hover{color:#fff;background:rgba(255,255,255,0.1)}
+.features{display:flex;justify-content:center;gap:24px;margin-top:24px;color:var(--z600);font-size:10px}
+.features span{display:flex;align-items:center;gap:4px}
+.features svg{width:12px;height:12px}
+@keyframes spin{to{transform:rotate(360deg)}}
+.spin{animation:spin 1s linear infinite}
+
+/* ===== APP ===== */
+#app{height:100vh;width:100vw;display:flex;flex-direction:column;overflow:hidden}
+header{height:48px;background:var(--z950);border-bottom:1px solid rgba(39,39,42,0.5);display:flex;align-items:center;justify-content:space-between;padding:0 16px;flex-shrink:0}
+header .left{display:flex;align-items:center;gap:12px}
+header .brand{display:flex;align-items:center;gap:8px}
+header .brand .icon{width:28px;height:28px;background:linear-gradient(to right,#dc2626,#ef4444);border-radius:6px;display:flex;align-items:center;justify-content:center}
+header .brand .icon svg{width:16px;height:16px;stroke:#fff;fill:none;stroke-width:2}
+header .brand h1{font-size:13px;font-weight:700;line-height:1}
+header .brand .user{font-size:9px;color:var(--z500);margin-top:1px}
+header .ch-info{display:flex;align-items:center;gap:6px;background:var(--z900);border-radius:6px;padding:4px 8px;font-size:10px;color:var(--z300)}
+header .ch-info img{width:20px;height:20px;object-fit:contain;border-radius:4px}
+header .right{display:flex;align-items:center;gap:8px}
+header .clock{font-size:12px;color:var(--z400);font-variant-numeric:tabular-nums}
+.badge{display:inline-flex;align-items:center;padding:1px 6px;border-radius:9999px;font-size:9px;font-weight:700}
+.badge-red{background:rgba(220,38,38,0.8);color:#fff}
+.badge-green{background:rgba(22,163,74,0.3);color:#4ade80}
+.badge-hd{background:rgba(59,130,246,0.8);color:#fff;padding:0 4px;height:14px;font-size:7px}
+.btn-disconnect{height:28px;padding:0 8px;font-size:10px;color:var(--z500);background:transparent;border:none;cursor:pointer;border-radius:4px;display:flex;align-items:center;gap:4px}
+.btn-disconnect:hover{color:#f87171;background:rgba(220,38,38,0.1)}
+.btn-disconnect svg{width:12px;height:12px}
+
+/* ===== TABS ===== */
+.tabs{display:flex;background:var(--z950);border-bottom:1px solid rgba(39,39,42,0.5);flex-shrink:0}
+.tab{flex:1;padding:10px 0;text-align:center;font-size:12px;font-weight:600;cursor:pointer;border:none;background:transparent;display:flex;align-items:center;justify-content:center;gap:6px;transition:all .2s;border-bottom:2px solid transparent}
+.tab svg{width:14px;height:14px}
+.tab-live{color:var(--red500);border-bottom-color:var(--red600);background:rgba(220,38,38,0.05)}
+.tab-live:not(.active){color:var(--z500)}
+.tab-vod{color:var(--purple500);border-bottom-color:var(--purple);background:rgba(147,51,234,0.05)}
+.tab-vod:not(.active){color:var(--z500)}
+
+/* ===== VIDEO AREA ===== */
+.video-wrap{position:relative;flex-shrink:0;height:36vh;background:#000}
+.video-wrap video{width:100%;height:100%;object-fit:contain}
+.video-placeholder{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px}
+.video-placeholder .tv-icon{width:80px;height:80px;color:var(--z600);position:relative}
+.video-placeholder .tv-icon svg{width:80px;height:80px;stroke:currentColor;fill:none;stroke-width:1}
+.video-placeholder .live-dot{position:absolute;top:-4px;right:-4px;width:24px;height:24px;background:var(--red500);border-radius:50%;animation:ping 1.5s infinite}
+@keyframes ping{0%{transform:scale(1);opacity:1}100%{transform:scale(2);opacity:0}}
+.video-placeholder h2{font-size:18px;color:var(--z400);font-weight:700}
+.video-placeholder p{font-size:12px;color:var(--z600)}
+.buffering{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:rgba(0,0,0,0.5);z-index:5}
+.buffering svg{width:48px;height:48px;color:#fff}
+.buffering span{font-size:12px;color:var(--z400)}
+.video-overlay-top{position:absolute;top:0;left:0;right:0;background:linear-gradient(to bottom,rgba(0,0,0,0.8),transparent);padding:12px 16px;display:flex;align-items:center;justify-content:space-between;opacity:0;transition:opacity .3s;z-index:10}
+.video-wrap:hover .video-overlay-top{opacity:1}
+.video-overlay-top .live-badge{background:var(--red600);padding:2px 8px;border-radius:4px;font-size:11px;font-weight:700;color:#fff;display:flex;align-items:center;gap:4px}
+.video-overlay-top .live-badge svg{width:10px;height:10px}
+.video-overlay-top .ch-name{font-size:16px;font-weight:600}
+.video-overlay-top .ch-num{font-size:13px;color:rgba(255,255,255,0.7);font-variant-numeric:tabular-nums}
+.video-overlay-bottom{position:absolute;bottom:0;left:0;right:0;background:linear-gradient(to top,rgba(0,0,0,0.8),transparent);padding:12px 16px;display:flex;align-items:center;justify-content:space-between;opacity:0;transition:opacity .3s;z-index:10}
+.video-wrap:hover .video-overlay-bottom{opacity:1}
+.vb-group{display:flex;align-items:center;gap:4px}
+.vb-btn{width:32px;height:32px;border:none;background:transparent;color:#fff;cursor:pointer;border-radius:4px;display:flex;align-items:center;justify-content:center}
+.vb-btn:hover{background:rgba(255,255,255,0.2)}
+.vb-btn svg{width:16px;height:16px}
+.vb-btn.play svg{width:20px;height:20px}
+.vol-slider{width:80px;height:4px;-webkit-appearance:none;appearance:none;background:var(--z700);border-radius:2px;outline:none;cursor:pointer}
+.vol-slider::-webkit-slider-thumb{-webkit-appearance:none;width:12px;height:12px;border-radius:50%;background:#fff;cursor:pointer}
+
+/* ===== SEPARATOR ===== */
+.separator{height:4px;background:linear-gradient(to right,#dc2626,#ef4444,#dc2626);flex-shrink:0}
+
+/* ===== CHANNEL LIST ===== */
+.channel-area{flex:1;overflow:hidden;display:flex;flex-direction:column;background:var(--z950)}
+.channel-header{padding:12px;border-bottom:1px solid rgba(39,39,42,0.5)}
+.channel-header .title-row{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+.channel-header .title{display:flex;align-items:center;gap:8px}
+.channel-header .title .icon{width:26px;height:26px;background:linear-gradient(to right,#dc2626,#ef4444);border-radius:6px;display:flex;align-items:center;justify-content:center}
+.channel-header .title .icon svg{width:14px;height:14px;stroke:#fff;fill:none;stroke-width:2}
+.channel-header .title h2{font-size:13px;font-weight:700}
+.channel-header .title p{font-size:9px;color:var(--z500)}
+.search-wrap{position:relative}
+.search-wrap svg{position:absolute;left:10px;top:50%;transform:translateY(-50%);width:14px;height:14px;color:var(--z600)}
+.search-wrap input{width:100%;height:32px;background:var(--z900);border:1px solid var(--z800);border-radius:6px;color:#fff;padding:0 32px 0 32px;font-size:12px;outline:none}
+.search-wrap input:focus{border-color:var(--red600)}
+.search-wrap input::placeholder{color:var(--z600)}
+.search-wrap .clear{position:absolute;right:8px;top:50%;transform:translateY(-50%);background:none;border:none;color:var(--z600);cursor:pointer;padding:4px;display:none}
+.search-wrap .clear.show{display:block}
+
+/* ===== CATEGORIES ===== */
+.cat-scroll{display:flex;gap:4px;padding:8px 12px;overflow-x:auto;flex-shrink:0;border-bottom:1px solid rgba(39,39,42,0.3)}
+.cat-scroll::-webkit-scrollbar{height:0}
+.cat-btn{padding:4px 10px;border-radius:9999px;font-size:11px;font-weight:500;white-space:nowrap;border:none;cursor:pointer;background:transparent;color:var(--z400);transition:all .2s}
+.cat-btn:hover{color:#fff;background:var(--z800)}
+.cat-btn.active{color:#fff;box-shadow:0 4px 12px rgba(0,0,0,0.3)}
+
+/* ===== CHANNEL GRID ===== */
+.channel-scroll{flex:1;overflow-y:auto;padding:8px}
+.fav-row{padding:4px 12px 8px;font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:0.05em;color:var(--yellow);display:flex;align-items:center;gap:6px}
+.fav-row svg{width:12px;height:12px;fill:currentColor}
+.ch-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;padding-bottom:16px}
+.ch-card{position:relative;border-radius:8px;overflow:hidden;cursor:pointer;transition:all .15s;background:var(--z900);border:1px solid transparent}
+.ch-card:hover{background:var(--z800)}
+.ch-card.selected{background:rgba(220,38,38,0.15);border-color:var(--red600);ring:1px solid var(--red500)}
+.ch-card .inner{padding:8px;text-align:center}
+.ch-card .logo{width:40px;height:40px;object-fit:contain;margin:0 auto 4px;background:rgba(24,24,27,0.5);border-radius:4px}
+.ch-card .logo-placeholder{width:40px;height:40px;background:var(--z800);border-radius:4px;display:flex;align-items:center;justify-content:center;margin:0 auto 4px}
+.ch-card .logo-placeholder svg{width:16px;height:16px;color:var(--z600)}
+.ch-card .ch-num{font-size:10px;color:var(--z400);font-variant-numeric:tabular-nums}
+.ch-card .ch-name{font-size:10px;font-weight:500;color:#fff;margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ch-card .hd-badge{position:absolute;top:4px;right:4px}
+.ch-card .live-badge{position:absolute;top:4px;left:4px;background:var(--red600);border-radius:4px;padding:0 4px;height:16px;display:flex;align-items:center;gap:2px}
+.ch-card .live-badge svg{width:8px;height:8px;color:#fff}
+.ch-card .live-badge span{font-size:7px;font-weight:700;color:#fff}
+.ch-card .fav-btn{position:absolute;bottom:4px;right:4px;background:none;border:none;cursor:pointer;padding:2px;opacity:0;transition:opacity .15s}
+.ch-card:hover .fav-btn{opacity:1}
+.ch-card .fav-btn svg{width:12px;height:12px}
+.ch-card .fav-btn.active svg{color:var(--yellow);fill:var(--yellow)}
+.ch-card .fav-btn:not(.active) svg{color:var(--z500)}
+.load-more{display:flex;align-items:center;justify-content:center;padding:16px;color:var(--z500);font-size:12px;gap:8px;cursor:pointer}
+.load-more svg{width:12px;height:12px}
+.empty-state{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:48px 16px;color:var(--z600)}
+.empty-state svg{width:32px;height:32px;margin-bottom:8px}
+.empty-state p{font-size:12px}
+
+/* ===== VOD ===== */
+.vod-area{flex:1;overflow:hidden;display:flex;flex-direction:column;background:var(--z950)}
+.vod-header{padding:12px;border-bottom:1px solid rgba(39,39,42,0.5)}
+.vod-header .title-row{display:flex;align-items:center;gap:8px;margin-bottom:10px}
+.vod-header .title .icon{width:26px;height:26px;background:linear-gradient(to right,#9333ea,#a855f7);border-radius:6px;display:flex;align-items:center;justify-content:center}
+.vod-header .title .icon svg{width:14px;height:14px;stroke:#fff;fill:none;stroke-width:2}
+.vod-header .title h2{font-size:13px;font-weight:700}
+.vod-header .title p{font-size:9px;color:var(--z500)}
+.vod-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:8px 12px 16px}
+.vod-card{position:relative;border-radius:8px;overflow:hidden;cursor:pointer;background:var(--z900);transition:all .15s}
+.vod-card:hover{background:var(--z800)}
+.vod-card .poster{aspect-ratio:2/3;background:var(--z800);position:relative;overflow:hidden}
+.vod-card .poster img{width:100%;height:100%;object-fit:cover}
+.vod-card .poster .play-overlay{position:absolute;inset:0;background:transparent;transition:background .2s;display:flex;align-items:center;justify-content:center}
+.vod-card:hover .poster .play-overlay{background:rgba(0,0,0,0.5)}
+.vod-card .poster .play-circle{width:36px;height:36px;border-radius:50%;background:rgba(220,38,38,0.9);display:none;align-items:center;justify-content:center}
+.vod-card:hover .poster .play-circle{display:flex}
+.vod-card .poster .play-circle svg{width:18px;height:18px;color:#fff;margin-left:2px}
+.vod-card .rating{position:absolute;top:4px;right:4px;background:rgba(234,179,8,0.9);border-radius:4px;padding:0 4px;height:16px;display:flex;align-items:center;gap:2px}
+.vod-card .rating svg{width:10px;height:10px;color:#fff;fill:#fff}
+.vod-card .rating span{font-size:8px;font-weight:700;color:#fff}
+.vod-card .year{position:absolute;bottom:4px;left:4px;background:rgba(0,0,0,0.6);border-radius:4px;padding:0 4px;font-size:8px;color:rgba(255,255,255,0.8)}
+.vod-card .name{padding:6px;font-size:10px;font-weight:500;color:#fff;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* ===== STATUS BAR ===== */
+.status-bar{height:24px;background:var(--z950);border-top:1px solid rgba(39,39,42,0.5);display:flex;align-items:center;justify-content:space-between;padding:0 12px;flex-shrink:0}
+.status-bar .left{display:flex;align-items:center;gap:12px}
+.status-bar .ch-status{display:flex;align-items:center;gap:4px;font-size:9px;color:var(--z400)}
+.status-bar .ch-status svg{width:10px;height:10px;color:var(--red500)}
+.status-bar .right{display:flex;align-items:center;gap:8px}
+.status-bar .version{font-size:9px;color:var(--z600)}
+.status-bar .dot{width:6px;height:6px;border-radius:50%;background:var(--green)}
+
+/* ===== PIN DIALOG ===== */
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,0.7);display:flex;align-items:center;justify-content:center;z-index:100}
+.modal{background:var(--z900);border:1px solid var(--z800);border-radius:12px;padding:24px;max-width:360px;width:100%;margin:16px}
+.modal h3{font-size:16px;font-weight:600;margin-bottom:4px;display:flex;align-items:center;gap:8px}
+.modal h3 svg{width:20px;height:20px;color:var(--red500)}
+.modal .desc{font-size:13px;color:var(--z500);margin-bottom:16px}
+.modal input{width:100%;height:44px;background:var(--z800);border:1px solid var(--z700);border-radius:6px;color:#fff;text-align:center;font-size:18px;letter-spacing:0.5em;padding:0 12px;outline:none;margin-bottom:12px}
+.modal input:focus{border-color:var(--red600)}
+</style>
+</head>
+<body>
+
+<!-- SPLASH -->
+<div id="splash">
+  <div class="logo-box">
+    <svg viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/></svg>
+  </div>
+  <p>Coringa IPTV Pro</p>
+</div>
+
+<!-- CONNECTION -->
+<div id="connection" class="hidden">
+  <div class="bg"></div>
+  <div class="glow1"></div>
+  <div class="glow2"></div>
+  <div class="content">
+    <h1>Coringa IPTV Pro</h1>
+    <p class="sub">Conecte-se ao seu servidor IPTV</p>
+    <div class="card">
+      <h2>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M8.111 16.404a5.5 5.5 0 017.778 0M12 20h.01m-7.08-7.071c3.904-3.905 10.236-3.905 14.141 0M1.394 9.393c5.857-5.858 15.355-5.858 21.213 0"/></svg>
+        Conexao do Servidor
+      </h2>
+      <div class="field">
+        <label>Endereco do Servidor</label>
+        <div class="wrap">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 12h14M5 12a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v4a2 2 0 01-2 2M5 12a2 2 0 00-2 2v4a2 2 0 002 2h14a2 2 0 002-2v-4a2 2 0 00-2-2"/></svg>
+          <input id="inpServer" type="url" placeholder="http://seu-servidor.com:8080">
+        </div>
+      </div>
+      <div class="field">
+        <label>Usuario</label>
+        <div class="wrap">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/></svg>
+          <input id="inpUser" type="text" placeholder="Seu usuario">
+        </div>
+      </div>
+      <div class="field">
+        <label>Senha</label>
+        <div class="wrap">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg>
+          <input id="inpPass" type="password" placeholder="Sua senha">
+        </div>
+      </div>
+      <div id="errorBox" class="error-box hidden">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path stroke-linecap="round" d="M12 8v4m0 4h.01"/></svg>
+        <p id="errorText"></p>
+      </div>
+      <button id="btnConnect" class="btn btn-primary" onclick="doConnect()">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M11 16l-4-4m0 0l4-4m-4 4h14m-5 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h7a3 3 0 013 3v1"/></svg>
+        Conectar
+      </button>
+    </div>
+    <div class="features">
+      <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/></svg>Conexao Segura</span>
+      <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>HD / 4K</span>
+      <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5.636 18.364a9 9 0 010-12.728m12.728 0a9 9 0 010 12.728m-9.9-2.829a5 5 0 010-7.07m7.072 0a5 5 0 010 7.07M13 12a1 1 0 11-2 0 1 1 0 012 0z"/></svg>Ao Vivo</span>
+    </div>
+    <p style="text-align:center;color:var(--z700);font-size:10px;margin-top:12px">Compativel com servidores Xtream Codes API</p>
+  </div>
+</div>
+
+<!-- MAIN APP -->
+<div id="app" class="hidden">
+  <header>
+    <div class="left">
+      <div class="brand">
+        <div class="icon"><svg viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/></svg></div>
+        <div>
+          <h1>Coringa IPTV Pro</h1>
+          <div class="user"><span id="hdrUser"></span> <span id="hdrExpiry" class="badge badge-green"></span></div>
+        </div>
+      </div>
+      <div id="hdrChInfo" class="ch-info hidden">
+        <img id="hdrChLogo" src="" alt="">
+        <span id="hdrChName"></span>
+        <span class="badge badge-hd" id="hdrChHD"></span>
+      </div>
+    </div>
+    <div class="right">
+      <div class="clock" id="clock"></div>
+      <div id="hdrCount" class="badge badge-green"></div>
+      <button class="btn-disconnect" onclick="doDisconnect()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/></svg>
+        Sair
+      </button>
+    </div>
+  </header>
+
+  <div class="tabs">
+    <button class="tab tab-live active" id="tabLive" onclick="switchTab('live')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5.636 18.364a9 9 0 010-12.728m12.728 0a9 9 0 010 12.728m-9.9-2.829a5 5 0 010-7.07m7.072 0a5 5 0 010 7.07M13 12a1 1 0 11-2 0 1 1 0 012 0z"/></svg>
+      TV ao Vivo
+    </button>
+    <button class="tab tab-vod" id="tabVod" onclick="switchTab('vod')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M7 4v16M17 4v16M3 8h4m10 0h4M3 12h18M3 16h4m10 0h4M4 20h16a1 1 0 001-1V5a1 1 0 00-1-1H4a1 1 0 00-1 1v14a1 1 0 001 1z"/></svg>
+      Filmes e Series
+    </button>
+  </div>
+
+  <!-- LIVE TAB -->
+  <div id="livePanel">
+    <div class="video-wrap">
+      <video id="videoPlayer" playsinline autoplay muted></video>
+      <div id="videoPlaceholder" class="video-placeholder">
+        <div class="tv-icon">
+          <svg viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/></svg>
+          <div class="live-dot"></div>
+        </div>
+        <h2>Coringa IPTV Pro</h2>
+        <p>Selecione um canal para comecar</p>
+      </div>
+      <div id="buffering" class="buffering hidden">
+        <svg class="spin" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+        <span>Carregando stream...</span>
+      </div>
+      <div id="videoOverlayTop" class="video-overlay-top hidden">
+        <div style="display:flex;align-items:center;gap:10px">
+          <span class="live-badge"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5.636 18.364a9 9 0 010-12.728m12.728 0a9 9 0 010 12.728m-9.9-2.829a5 5 0 010-7.07m7.072 0a5 5 0 010 7.07M13 12a1 1 0 11-2 0 1 1 0 012 0z"/></svg>AO VIVO</span>
+          <span class="ch-name" id="ovChName"></span>
+          <span class="badge badge-hd" id="ovChHD"></span>
+        </div>
+        <span class="ch-num" id="ovChNum"></span>
+      </div>
+      <div id="videoOverlayBottom" class="video-overlay-bottom hidden">
+        <div class="vb-group">
+          <button class="vb-btn" onclick="changeChannel(-1)" title="Canal anterior"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 6h2v12H6zm3.5 6l8.5 6V6z"/></svg></button>
+          <button class="vb-btn play" id="btnPlayPause" onclick="togglePlayPause()"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg></button>
+          <button class="vb-btn" onclick="changeChannel(1)" title="Proximo canal"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z"/></svg></button>
+          <button class="vb-btn" onclick="toggleMute()" id="btnMute"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z"/></svg></button>
+          <input type="range" class="vol-slider" id="volSlider" min="0" max="100" value="80" oninput="setVolume(this.value)">
+          <button class="vb-btn" onclick="toggleFullscreen()" title="Tela cheia"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4"/></svg></button>
+        </div>
+      </div>
+    </div>
+    <div class="separator"></div>
+    <div class="channel-area">
+      <div class="channel-header">
+        <div class="title-row">
+          <div class="title">
+            <div class="icon"><svg viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/></svg></div>
+            <div><h2>Canais ao Vivo</h2><p id="chCount">0 canais</p></div>
+          </div>
+        </div>
+        <div class="search-wrap">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path stroke-linecap="round" d="M21 21l-4.35-4.35"/></svg>
+          <input id="chSearch" placeholder="Buscar canais..." oninput="filterChannels()">
+          <button class="clear" id="chSearchClear" onclick="document.getElementById('chSearch').value='';filterChannels()"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg></button>
+        </div>
+      </div>
+      <div class="cat-scroll" id="catScroll"></div>
+      <div class="channel-scroll" id="channelScroll"></div>
+    </div>
+  </div>
+
+  <!-- VOD TAB -->
+  <div id="vodPanel" class="hidden">
+    <div class="vod-area" style="flex:1;overflow:hidden;display:flex;flex-direction:column">
+      <div class="vod-header">
+        <div class="title-row">
+          <div class="title">
+            <div class="icon"><svg viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M7 4v16M17 4v16M3 8h4m10 0h4M3 12h18M3 16h4m10 0h4M4 20h16a1 1 0 001-1V5a1 1 0 00-1-1H4a1 1 0 00-1 1v14a1 1 0 001 1z"/></svg></div>
+            <div><h2>Filmes e Series</h2><p id="vodCount">0 titulos</p></div>
+          </div>
+        </div>
+        <div class="search-wrap">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path stroke-linecap="round" d="M21 21l-4.35-4.35"/></svg>
+          <input id="vodSearch" placeholder="Buscar filmes e series..." oninput="filterVods()">
+          <button class="clear" id="vodSearchClear" onclick="document.getElementById('vodSearch').value='';filterVods()"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg></button>
+        </div>
+      </div>
+      <div class="cat-scroll" id="vodCatScroll"></div>
+      <div class="channel-scroll" id="vodScroll" style="flex:1;overflow-y:auto"></div>
+    </div>
+  </div>
+
+  <!-- STATUS BAR -->
+  <div class="status-bar">
+    <div class="left">
+      <div class="ch-status" id="statusChInfo" style="display:none">
+        <svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="12" r="6"/></svg>
+        <span id="statusChName"></span>
+      </div>
+      <div class="ch-status" id="statusVodInfo" style="display:none">
+        <span>Filmes e Series</span>
+      </div>
+    </div>
+    <div class="right">
+      <span class="version">Coringa IPTV Pro v2.0</span>
+      <div class="dot"></div>
+    </div>
+  </div>
+</div>
+
+<!-- PIN MODAL -->
+<div id="pinModal" class="modal-overlay hidden">
+  <div class="modal">
+    <h3>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg>
+      Verificacao de Idade
+    </h3>
+    <p class="desc">PIN para canais +18</p>
+    <input id="pinInput" type="password" placeholder="****" maxlength="4" onkeydown="if(event.key==='Enter')checkPin()">
+    <button class="btn btn-primary" onclick="checkPin()">Confirmar</button>
+  </div>
+</div>
+
+<script>
+// ===== STATE =====
+let S = {
+  server:'',username:'',password:'',
+  connected:false,connecting:false,
+  channels:[],categories:[],allVods:[],vodCategories:[],
+  selectedChannel:null,selectedCategory:'all',selectedVodCategory:'all',
+  favorites:[],searchQuery:'',vodSearch:'',
+  volume:80,muted:false,isPlaying:false,
+  activeTab:'live',adultPinOk:false,
+  displayCount:80,vodDisplayCount:30,
+  pendingChannel:null
+};
+const PAGE=80,VOD_PAGE=30;
+let hlsInstance=null;
+
+// ===== INIT =====
+window.addEventListener('load',()=>{
+  setTimeout(()=>{
+    document.getElementById('splash').classList.add('hidden');
+    // Load saved
+    try{
+      const saved=localStorage.getItem('iptv_connection');
+      if(saved){const c=JSON.parse(saved);document.getElementById('inpServer').value=c.server||'';document.getElementById('inpUser').value=c.username||'';document.getElementById('inpPass').value=c.password||''}
+      const favs=localStorage.getItem('iptv_favorites');
+      if(favs)S.favorites=JSON.parse(favs);
+    }catch(e){}
+    document.getElementById('connection').classList.remove('hidden');
+    // Enter key
+    ['inpServer','inpUser','inpPass'].forEach(id=>{document.getElementById(id).addEventListener('keydown',e=>{if(e.key==='Enter')doConnect()})});
+  },1500);
+  // Clock
+  setInterval(updateClock,1000);
+  updateClock();
+});
+
+function updateClock(){
+  const n=new Date();
+  const el=document.getElementById('clock');
+  if(el)el.textContent=n.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
+}
+
+// ===== CONNECT =====
+async function doConnect(){
+  const server=document.getElementById('inpServer').value.trim();
+  const username=document.getElementById('inpUser').value.trim();
+  const password=document.getElementById('inpPass').value.trim();
+  if(!server||!username||!password)return;
+  S.server=server;S.username=username;S.password=password;
+  S.connecting=true;
+  document.getElementById('btnConnect').innerHTML='<svg class="spin" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg> Conectando...';
+  document.getElementById('btnConnect').disabled=true;
+  document.getElementById('errorBox').classList.add('hidden');
+  try{
+    localStorage.setItem('iptv_connection',JSON.stringify({server,username,password}));
+  }catch(e){}
+  try{
+    let base=server.replace(/\/+$/,'');
+    // Auth
+    const authUrl=`${base}/player_api.php?username=${encodeURIComponent(username)}&password=${encodeURIComponent(password)}`;
+    const authRes=await fetch(authUrl);
+    const authData=await authRes.json();
+    if(!authData.user_info||authData.user_info.auth===0){showError('Usuario ou senha invalidos');resetBtn();return}
+    const userInfo=authData.user_info;
+    // Expiry
+    let expStr='';
+    if(userInfo.exp_date){const d=new Date(Number(userInfo.exp_date)*1000);if(d.getTime()>0){expStr=d.toLocaleDateString('pt-BR');if(d<new Date())expStr+=' (Expirado)'}}
+    document.getElementById('hdrUser').textContent=username;
+    const expEl=document.getElementById('hdrExpiry');
+    if(expStr){expEl.textContent=expStr;expEl.classList.remove('hidden')}else{expEl.classList.add('hidden')}
+    // Categories
+    const catUrl=`${base}/player_api.php?username=${encodeURIComponent(username)}&password=${encodeURIComponent(password)}&action=get_live_categories`;
+    const catRes=await fetch(catUrl);const catData=await catRes.json();
+    S.categories=(catData||[]).map((c,i)=>({id:String(c.category_id),name:c.category_name,color:getCatColor(i)}));
+    // Channels
+    const chUrl=`${base}/player_api.php?username=${encodeURIComponent(username)}&password=${encodeURIComponent(password)}&action=get_live_streams`;
+    const chRes=await fetch(chUrl);const chData=await chRes.json();
+    S.channels=(chData||[]).map((s,i)=>({
+      id:'ch-'+s.stream_id,name:s.name,number:s.num||(i+1),categoryId:String(s.category_id),
+      logo:s.stream_icon||'',streamId:s.stream_id,isHD:/HD|4K|FHD|UHD/i.test(s.name)
+    }));
+    // VOD Categories
+    const vodCatUrl=`${base}/player_api.php?username=${encodeURIComponent(username)}&password=${encodeURIComponent(password)}&action=get_vod_categories`;
+    const vodCatRes=await fetch(vodCatUrl);const vodCatData=await vodCatRes.json();
+    S.vodCategories=(vodCatData||[]).map((c,i)=>({id:String(c.category_id),name:c.category_name,color:getCatColor(i+30)}));
+    // VOD Streams
+    const vodUrl=`${base}/player_api.php?username=${encodeURIComponent(username)}&password=${encodeURIComponent(password)}&action=get_vod_streams`;
+    const vodRes=await fetch(vodUrl);const vodData=await vodRes.json();
+    S.allVods=(vodData||[]).map(v=>({
+      id:'vod-'+v.stream_id,name:v.name,categoryId:String(v.category_id),
+      logo:v.stream_icon||'',streamId:v.stream_id,
+      rating:v.rating||'',year:v.year||'',containerExtension:v.container_extension||'mp4'
+    }));
+    S.connected=true;S.connecting=false;
+    document.getElementById('connection').classList.add('hidden');
+    document.getElementById('app').classList.remove('hidden');
+    renderCategories();renderChannels();
+    renderVodCategories();renderVods();
+    document.getElementById('hdrCount').textContent=S.channels.length+' CH';
+  }catch(e){
+    showError('Erro de conexao: '+e.message);resetBtn();
+  }
+}
+function resetBtn(){
+  S.connecting=false;
+  const btn=document.getElementById('btnConnect');
+  btn.innerHTML='<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M11 16l-4-4m0 0l4-4m-4 4h14m-5 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h7a3 3 0 013 3v1"/></svg> Conectar';
+  btn.disabled=false;
+}
+function showError(msg){
+  document.getElementById('errorText').textContent=msg;
+  document.getElementById('errorBox').classList.remove('hidden');
+}
+function doDisconnect(){
+  S.connected=false;S.channels=[];S.allVods=[];S.selectedChannel=null;
+  if(hlsInstance){hlsInstance.destroy();hlsInstance=null}
+  document.getElementById('app').classList.add('hidden');
+  document.getElementById('connection').classList.remove('hidden');
+  resetBtn();
+}
+
+// ===== TABS =====
+function switchTab(tab){
+  S.activeTab=tab;
+  document.getElementById('tabLive').classList.toggle('active',tab==='live');
+  document.getElementById('tabVod').classList.toggle('active',tab==='vod');
+  document.getElementById('livePanel').classList.toggle('hidden',tab!=='live');
+  document.getElementById('vodPanel').classList.toggle('hidden',tab!=='vod');
+  document.getElementById('statusChInfo').style.display=tab==='live'&&S.selectedChannel?'flex':'none';
+  document.getElementById('statusVodInfo').style.display=tab==='vod'?'flex':'none';
+  if(tab==='vod'&&S.allVods.length===0)loadVodData();
+}
+
+// ===== RENDER CATEGORIES =====
+function renderCategories(){
+  const el=document.getElementById('catScroll');
+  let html=`<button class="cat-btn ${S.selectedCategory==='all'?'active':''}" style="${S.selectedCategory==='all'?'background:#8B5CF6':''}" onclick="selectCat('all')">Todos (${S.channels.length})</button>`;
+  S.categories.forEach(c=>{
+    const count=S.channels.filter(ch=>ch.categoryId===c.id).length;
+    if(count===0)return;
+    html+=`<button class="cat-btn ${S.selectedCategory===c.id?'active':''}" style="${S.selectedCategory===c.id?'background:'+c.color:''}" onclick="selectCat('${c.id}')">${c.name} (${count})</button>`;
+  });
+  el.innerHTML=html;
+}
+function selectCat(id){S.selectedCategory=id;S.displayCount=PAGE;renderCategories();renderChannels()}
+
+// ===== RENDER CHANNELS =====
+function getFilteredChannels(){
+  let f=S.channels;
+  if(S.selectedCategory!=='all')f=f.filter(c=>c.categoryId===S.selectedCategory);
+  const q=S.searchQuery.toLowerCase();
+  if(q)f=f.filter(c=>c.name.toLowerCase().includes(q)||c.number.toString().includes(S.searchQuery));
+  return f;
+}
+function renderChannels(){
+  const filtered=getFilteredChannels();
+  const visible=filtered.slice(0,S.displayCount);
+  const hasMore=S.displayCount<filtered.length;
+  document.getElementById('chCount').textContent=filtered.length+' canais'+(hasMore?' (mostrando '+visible.length+')':'');
+  const clear=document.getElementById('chSearchClear');
+  clear.classList.toggle('show',!!S.searchQuery);
+  const scroll=document.getElementById('channelScroll');
+  let html='';
+  // Favorites
+  if(S.favorites.length>0&&!S.searchQuery&&S.selectedCategory==='all'){
+    const favChs=S.channels.filter(c=>S.favorites.includes(c.id));
+    if(favChs.length>0){
+      html+=`<div class="fav-row"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"/></svg>Favoritos (${favChs.length})</div>`;
+    }
+  }
+  if(visible.length===0){
+    html=`<div class="empty-state"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path stroke-linecap="round" d="M21 21l-4.35-4.35"/></svg><p>Nenhum canal encontrado</p></div>`;
+  }else{
+    html+='<div class="ch-grid">';
+    visible.forEach(ch=>{
+      const sel=S.selectedChannel&&S.selectedChannel.id===ch.id;
+      const isFav=S.favorites.includes(ch.id);
+      html+=`<div class="ch-card${sel?' selected':''}" onclick="selectChannel('${ch.id}')">
+        <div class="inner">
+          ${ch.logo?`<img class="logo" src="${ch.logo}" alt="" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'"><div class="logo-placeholder" style="display:none"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg></div>`:`<div class="logo-placeholder"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg></div>`}
+          <div class="ch-num">CH ${ch.number}</div>
+          <div class="ch-name">${escHtml(ch.name)}</div>
+        </div>
+        ${ch.isHD?'<div class="hd-badge"><span class="badge badge-hd">HD</span></div>':''}
+        <div class="live-badge"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="12" r="4"/></svg><span>LIVE</span></div>
+        <button class="fav-btn${isFav?' active':''}" onclick="event.stopPropagation();toggleFav('${ch.id}')"><svg viewBox="0 0 24 24" fill="${isFav?'currentColor':'none'}" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"/></svg></button>
+      </div>`;
+    });
+    html+='</div>';
+    if(hasMore){
+      html+=`<div class="load-more" onclick="loadMoreChannels()"><svg class="spin" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>Carregando mais ${Math.min(PAGE,filtered.length-S.displayCount)} canais...</div>`;
+    }
+  }
+  scroll.innerHTML=html;
+}
+function loadMoreChannels(){S.displayCount+=PAGE;renderChannels()}
+function filterChannels(){S.searchQuery=document.getElementById('chSearch').value;S.displayCount=PAGE;renderChannels()}
+function escHtml(s){return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
+
+// ===== SELECT CHANNEL =====
+function selectChannel(id){
+  const ch=S.channels.find(c=>c.id===id);
+  if(!ch)return;
+  // Check adult
+  const cat=S.categories.find(c=>c.id===ch.categoryId);
+  if(cat&&cat.name.toLowerCase().includes('adult')&&!S.adultPinOk){S.pendingChannel=ch;document.getElementById('pinModal').classList.remove('hidden');document.getElementById('pinInput').focus();return}
+  playChannel(ch);
+}
+function checkPin(){
+  const pin=document.getElementById('pinInput').value;
+  document.getElementById('pinInput').value='';
+  document.getElementById('pinModal').classList.add('hidden');
+  if(pin==='1234'){S.adultPinOk=true;if(S.pendingChannel)playChannel(S.pendingChannel)}
+  S.pendingChannel=null;
+}
+function playChannel(ch){
+  S.selectedChannel=ch;S.isPlaying=true;
+  // Update UI
+  document.getElementById('videoPlaceholder').classList.add('hidden');
+  document.getElementById('buffering').classList.remove('hidden');
+  document.getElementById('videoOverlayTop').classList.remove('hidden');
+  document.getElementById('videoOverlayBottom').classList.remove('hidden');
+  document.getElementById('ovChName').textContent=ch.name;
+  document.getElementById('ovChNum').textContent='CH '+ch.number;
+  const hdEl=document.getElementById('ovChHD');hdEl.textContent=ch.isHD?'HD':'';hdEl.style.display=ch.isHD?'':'none';
+  // Header
+  const hdrInfo=document.getElementById('hdrChInfo');hdrInfo.classList.remove('hidden');
+  document.getElementById('hdrChName').textContent=ch.name;
+  document.getElementById('hdrChLogo').src=ch.logo;
+  document.getElementById('hdrChLogo').style.display=ch.logo?'':'none';
+  const hdrHd=document.getElementById('hdrChHD');hdrHd.textContent=ch.isHD?'HD':'';hdrHd.style.display=ch.isHD?'':'none';
+  // Status
+  document.getElementById('statusChName').textContent=ch.name;
+  document.getElementById('statusChInfo').style.display='flex';
+  // Load video
+  loadVideo(ch);
+  renderChannels();
+}
+function loadVideo(ch){
+  const video=document.getElementById('videoPlayer');
+  if(hlsInstance){hlsInstance.destroy();hlsInstance=null}
+  let base=S.server.replace(/\/+$/,'');
+  const url=`${base}/live/${S.username}/${S.password}/${ch.streamId}.m3u8`;
+  if(typeof Hls!=='undefined'&&Hls.isSupported()){
+    const hls=new Hls({enableWorker:true,maxBufferLength:30,startLevel:-1,manifestLoadingTimeOut:15000,levelLoadingTimeOut:15000,fragLoadingTimeOut:15000});
+    hls.loadSource(url);hls.attachMedia(video);
+    hls.on(Hls.Events.MANIFEST_PARSED,()=>{document.getElementById('buffering').classList.add('hidden');video.play().catch(()=>{video.muted=true;video.play().catch(()=>{document.getElementById('buffering').classList.add('hidden')})})});
+    hls.on(Hls.Events.FRAG_LOADED,()=>{document.getElementById('buffering').classList.add('hidden')});
+    hls.on(Hls.Events.ERROR,(_,data)=>{if(data.fatal){if(data.type===Hls.ErrorTypes.NETWORK_ERROR){setTimeout(()=>{if(hlsInstance)hlsInstance.startLoad()},2000)}else if(data.type===Hls.ErrorTypes.MEDIA_ERROR){hls.recoverMediaError()}else{document.getElementById('buffering').classList.add('hidden');hls.destroy();hlsInstance=null}}});
+    hlsInstance=hls;
+  }else if(video.canPlayType('application/vnd.apple.mpegurl')){
+    video.src=url;video.play().catch(()=>{});
+  }
+}
+function changeChannel(dir){
+  if(!S.selectedChannel||S.channels.length===0)return;
+  const i=S.channels.findIndex(c=>c.id===S.selectedChannel.id);
+  let n=dir>0?i+1:i-1;if(n>=S.channels.length)n=0;if(n<0)n=S.channels.length-1;
+  selectChannel(S.channels[n].id);
+}
+function togglePlayPause(){
+  const v=document.getElementById('videoPlayer');
+  const btn=document.getElementById('btnPlayPause');
+  if(v.paused){v.play();S.isPlaying=true;btn.innerHTML='<svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg>'}
+  else{v.pause();S.isPlaying=false;btn.innerHTML='<svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>'}
+}
+function toggleMute(){
+  S.muted=!S.muted;document.getElementById('videoPlayer').muted=S.muted;
+  document.getElementById('btnMute').innerHTML=S.muted?'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z"/><path stroke-linecap="round" d="M17 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2"/></svg>':'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z"/></svg>';
+}
+function setVolume(v){S.volume=parseInt(v);document.getElementById('videoPlayer').volume=S.muted?0:S.volume/100}
+function toggleFullscreen(){
+  const el=document.querySelector('.video-wrap');
+  if(!document.fullscreenElement)el.requestFullscreen().catch(()=>{});
+  else document.exitFullscreen();
+}
+function toggleFav(id){
+  const i=S.favorites.indexOf(id);
+  if(i>=0)S.favorites.splice(i,1);else S.favorites.push(id);
+  try{localStorage.setItem('iptv_favorites',JSON.stringify(S.favorites))}catch(e){}
+  renderChannels();
+}
+
+// ===== VOD =====
+function loadVodData(){/* Already loaded during connect */}
+function renderVodCategories(){
+  const el=document.getElementById('vodCatScroll');
+  let html=`<button class="cat-btn ${S.selectedVodCategory==='all'?'active':''}" style="${S.selectedVodCategory==='all'?'background:#8B5CF6':''}" onclick="selectVodCat('all')">Todos</button>`;
+  S.vodCategories.forEach(c=>{
+    const count=S.allVods.filter(v=>v.categoryId===c.id).length;
+    if(count===0)return;
+    html+=`<button class="cat-btn ${S.selectedVodCategory===c.id?'active':''}" style="${S.selectedVodCategory===c.id?'background:'+c.color:''}" onclick="selectVodCat('${c.id}')">${c.name} (${count})</button>`;
+  });
+  el.innerHTML=html;
+}
+function selectVodCat(id){S.selectedVodCategory=id;S.vodDisplayCount=VOD_PAGE;renderVodCategories();renderVods()}
+function getFilteredVods(){
+  let f=S.allVods;
+  if(S.selectedVodCategory!=='all')f=f.filter(v=>v.categoryId===S.selectedVodCategory);
+  const q=S.vodSearch.toLowerCase();
+  if(q)f=f.filter(v=>v.name.toLowerCase().includes(q));
+  return f;
+}
+function renderVods(){
+  const filtered=getFilteredVods();
+  const visible=filtered.slice(0,S.vodDisplayCount);
+  const hasMore=S.vodDisplayCount<filtered.length;
+  document.getElementById('vodCount').textContent=filtered.length+' titulos'+(hasMore?' (mostrando '+visible.length+')':'');
+  document.getElementById('vodSearchClear').classList.toggle('show',!!S.vodSearch);
+  const scroll=document.getElementById('vodScroll');
+  if(visible.length===0){
+    scroll.innerHTML=`<div class="empty-state" style="padding:48px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path stroke-linecap="round" d="M21 21l-4.35-4.35"/></svg><p>Nenhum titulo encontrado</p></div>`;
+    return;
+  }
+  let html='<div class="vod-grid">';
+  visible.forEach(v=>{
+    const base=S.server.replace(/\/+$/,'');
+    const vodUrl=`${base}/movie/${S.username}/${S.password}/${v.streamId}.${v.containerExtension}`;
+    html+=`<div class="vod-card" onclick="window.open('${vodUrl}','_blank')">
+      <div class="poster">
+        ${v.logo?`<img src="${v.logo}" alt="" onerror="this.style.display='none'">`:'<div style="width:100%;height:100%;display:flex;align-items:center;justify-content:center"><svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color:var(--z600)"><path stroke-linecap="round" stroke-linejoin="round" d="M7 4v16M17 4v16M3 8h4m10 0h4M3 12h18M3 16h4m10 0h4M4 20h16a1 1 0 001-1V5a1 1 0 00-1-1H4a1 1 0 00-1 1v14a1 1 0 001 1z"/></svg></div>'}
+        <div class="play-overlay"><div class="play-circle"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg></div></div>
+        ${v.rating&&parseFloat(v.rating)>0?`<div class="rating"><svg viewBox="0 0 24 24"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg><span>${v.rating}</span></div>`:''}
+        ${v.year?`<div class="year">${v.year}</div>`:''}
+      </div>
+      <div class="name">${escHtml(v.name)}</div>
+    </div>`;
+  });
+  html+='</div>';
+  if(hasMore){
+    html+=`<div class="load-more" onclick="S.vodDisplayCount+=${VOD_PAGE};renderVods()"><svg class="spin" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>Carregando mais...</div>`;
+  }
+  scroll.innerHTML=html;
+}
+function filterVods(){S.vodSearch=document.getElementById('vodSearch').value;S.vodDisplayCount=VOD_PAGE;renderVods()}
+
+// ===== HELPERS =====
+function getCatColor(i){const colors=['#8B5CF6','#dc2626','#2563eb','#059669','#d97706','#7c3aed','#db2777','#0891b2','#65a30d','#ea580c','#4f46e5','#be185d','#0d9488','#ca8a04','#9333ea'];return colors[i%colors.length]}
+</script>
+</body>
+</html>
